@@ -118,7 +118,7 @@ const mapVariantToForm = (variant: any): VariantForm => {
     sku: variant.sku || "",
     name: variant.name || "",
     image: variant.image || images[0] || "",
-    hoverImage: variant.hoverImage || images[1] || "",
+    hoverImage: variant.hoverImage === variant.image ? "" : variant.hoverImage || images[1] || "",
     gallery,
     price: variant.price?.toString() || "",
     mrp: variant.mrp?.toString() || "",
@@ -342,7 +342,7 @@ export default function Products() {
     generalName: (product as { generalName?: string }).generalName || "",
     brand: product.brand,
     image: product.image,
-    hoverImage: product.hoverImage,
+    hoverImage: product.hoverImage === product.image ? "" : product.hoverImage,
     images: product.images || [],
     variants: (product.variants || []).map(mapVariantToForm),
     category: product.category,
@@ -488,6 +488,15 @@ export default function Products() {
     }
     const cleanSpecs = form.specifications.filter((s) => s.feature.trim() && s.value.trim());
     const gallery = form.gallery.map((entry) => entry.trim()).filter(Boolean);
+    const enteredMainImage = form.image.trim();
+    const enteredHoverImage = form.hoverImage.trim();
+    const mainImage = enteredMainImage || enteredHoverImage || gallery[0] || "";
+    if (!mainImage) {
+      toast({ title: "Please add at least one product image", variant: "destructive" });
+      return;
+    }
+    const hoverImage = enteredMainImage ? enteredHoverImage : "";
+    const productGallery = gallery.filter((image) => image !== mainImage && image !== hoverImage);
     const cleanVariants = form.variants
       .filter((variant) => variant.sku.trim())
       .map((variant, variantIndex) => {
@@ -497,10 +506,10 @@ export default function Products() {
         const isVariantOne = variantIndex === 0;
         // Use variant images if provided, otherwise use product-level images
         const variantMainImage = isVariantOne
-          ? (form.image || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop")
-          : (variant.image || form.image || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop");
-        const variantHoverImage = isVariantOne ? form.hoverImage : (variant.hoverImage || form.hoverImage);
-        const variantAllImages = [variantMainImage, variantHoverImage, ...(variantGallery.length > 0 ? variantGallery : gallery)].filter(Boolean);
+          ? mainImage
+          : (variant.image || mainImage);
+        const variantHoverImage = isVariantOne ? hoverImage : (variant.hoverImage || hoverImage);
+        const variantAllImages = [variantMainImage, variantHoverImage, ...(variantGallery.length > 0 ? variantGallery : productGallery)].filter(Boolean);
         
         // Use variant pricing if provided, otherwise use product-level pricing
         const variantPrice = variant.price ? Number(variant.price) : Number(form.price);
@@ -517,7 +526,7 @@ export default function Products() {
           sku: variant.sku,
           name: variant.name || undefined,
           image: variantMainImage,
-          hoverImage: variantHoverImage || undefined,
+          hoverImage: variantHoverImage,
           images: variantAllImages,
           price: variantPrice,
           mrp: variantMrp,
@@ -534,8 +543,7 @@ export default function Products() {
       });
     
     // Combine all images: main image, hover image, and gallery images
-    const mainImage = form.image || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop";
-    const allImages = [mainImage, form.hoverImage, ...gallery].filter(Boolean);
+    const allImages = [mainImage, hoverImage, ...productGallery].filter(Boolean);
     
     const payload = {
       title: form.name.trim(),
@@ -544,7 +552,7 @@ export default function Products() {
       brand: form.brand && form.brand !== "no-brand" ? form.brand : undefined,
       description: form.description,
       image: mainImage,
-      hoverImage: form.hoverImage || undefined,
+      hoverImage,
       images: allImages,
       price: Number(form.price),
       mrp: Number(form.mrp),

@@ -70,7 +70,7 @@ const normalizeVariant = (variant = {}) => {
     ...variant,
     images: images.length > 0 ? images : undefined,
     image: variant.image || images[0],
-    hoverImage: variant.hoverImage || images[1],
+    hoverImage: typeof variant.hoverImage === "string" ? variant.hoverImage.trim() : images[1],
   };
 };
 
@@ -84,7 +84,7 @@ const normalizeProductPayload = (payload = {}) => {
     ...payload,
     images: images.length > 0 ? images : undefined,
     image: payload.image || images[0],
-    hoverImage: payload.hoverImage || images[1],
+    hoverImage: typeof payload.hoverImage === "string" ? payload.hoverImage.trim() : images[1],
     variants,
   };
 };
